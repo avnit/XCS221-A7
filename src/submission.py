@@ -13,6 +13,7 @@ def formula1a():
     California = Atom('California')       # whether we're in California
     Rain = Atom('Rain')                   # whether it's raining
     # ### START CODE HERE ###
+    return Implies(And(Summer, California), Not(Rain))
     # ### END CODE HERE ###
 
 # Sentence: "It's wet if and only if it is raining or the sprinklers are on."
@@ -22,6 +23,7 @@ def formula1b():
     Wet = Atom('Wet')                # whether it it wet
     Sprinklers = Atom('Sprinklers')  # whether the sprinklers are on
     # ### START CODE HERE ###
+    return Equiv(Wet, Or(Rain, Sprinklers))
     # ### END CODE HERE ###
 
 # Sentence: "Either it's day or night (but not both)."
@@ -30,6 +32,7 @@ def formula1c():
     Day = Atom('Day')     # whether it's day
     Night = Atom('Night') # whether it's night
     # ### START CODE HERE ###
+    return And(Or(Day, Night), Not(And(Day, Night)))
     # ### END CODE HERE ###
 
 ############################################################
@@ -43,6 +46,7 @@ def formula2a():
 
     # Note: You do NOT have to enforce that the mother is a "person"
     # ### START CODE HERE ###
+    return Forall('$x', Implies(Person('$x'), Exists('$y', Mother('$x', '$y'))))
     # ### END CODE HERE ###
 
 # Sentence: "At least one person has no children."
@@ -53,6 +57,7 @@ def formula2b():
 
     # Note: You do NOT have to enforce that the child is a "person"
     # ### START CODE HERE ###
+    return Exists('$x', And(Person('$x'), Not(Exists('$y', Child('$x', '$y')))))
     # ### END CODE HERE ###
 
 # Return a formula which defines Daughter in terms of Female and Child.
@@ -63,6 +68,7 @@ def formula2c():
     def Child(x, y): return Atom('Child', x, y)        # whether x has a child y
     def Daughter(x, y): return Atom('Daughter', x, y)  # whether x has a daughter y
     # ### START CODE HERE ###
+    return Forall('$x', Forall('$y', Equiv(Daughter('$x', '$y'), And(Child('$x', '$y'), Female('$y')))))
     # ### END CODE HERE ###
 
 # Return a formula which defines Grandmother in terms of Female and Parent.
@@ -73,6 +79,7 @@ def formula2d():
     def Parent(x, y): return Atom('Parent', x, y)            # whether x has a parent y
     def Grandmother(x, y): return Atom('Grandmother', x, y)  # whether x has a grandmother y
     # ### START CODE HERE ###
+    return Forall('$x', Forall('$y', Equiv(Grandmother('$x', '$y'), Exists('$z', And(Parent('$x', '$z'), Parent('$z', '$y'), Female('$y'))))))
     # ### END CODE HERE ###
 
 ############################################################
@@ -103,6 +110,29 @@ def liar():
     formulas.append(Equiv(TellTruth(john), Not(CrashedServer(john))))
     # You should add 5 formulas, one for each of facts 1-5.
     # ### START CODE HERE ###
+    formulas.append(Equiv(TellTruth(susan), CrashedServer(nicole)))
+    formulas.append(Equiv(TellTruth(mark), CrashedServer(susan)))
+    formulas.append(Equiv(TellTruth(nicole), Not(TellTruth(susan))))
+    
+    people = [john, susan, mark, nicole]
+    
+    # Fact 4: Exactly one person is telling the truth.
+    tell_truth_props = [TellTruth(p) for p in people]
+    at_least_one_truth = Or(*tell_truth_props)
+    at_most_one_truth_clauses = []
+    for i in range(len(tell_truth_props)):
+        for j in range(i + 1, len(tell_truth_props)):
+            at_most_one_truth_clauses.append(Not(And(tell_truth_props[i], tell_truth_props[j])))
+    formulas.append(And(at_least_one_truth, And(*at_most_one_truth_clauses)))
+
+    # Fact 5: Exactly one person crashed the server.
+    crashed_server_props = [CrashedServer(p) for p in people]
+    at_least_one_crashed = Or(*crashed_server_props)
+    at_most_one_crashed_clauses = []
+    for i in range(len(crashed_server_props)):
+        for j in range(i + 1, len(crashed_server_props)):
+            at_most_one_crashed_clauses.append(Not(And(crashed_server_props[i], crashed_server_props[j])))
+    formulas.append(And(at_least_one_crashed, And(*at_most_one_crashed_clauses)))
     # ### END CODE HERE ###
     query = CrashedServer('$x')
     return (formulas, query)
@@ -134,6 +164,23 @@ def ints():
     formulas = []
     query = None
     # ### START CODE HERE ###
+    # 0. Each number $x$ has exactly one successor, which is not equal to $x$.
+    formulas.append(Forall('$x', Exists('$y', And(Successor('$x', '$y'), And(Forall('$z', Implies(Successor('$x', '$z'), Equals('$y', '$z'))), Not(Equals('$x', '$y')))))))
+
+    # 1. Each number is either even or odd, but not both.
+    formulas.append(Forall('$x', And(Or(Even('$x'), Odd('$x')), Not(And(Even('$x'), Odd('$x'))))))
+    
+    # 2. The successor number of an even number is odd.
+    formulas.append(Forall('$x', Forall('$y', Implies(And(Even('$x'), Successor('$x', '$y')), Odd('$y')))))
+
+    # 3. The successor number of an odd number is even.
+    formulas.append(Forall('$x', Forall('$y', Implies(And(Odd('$x'), Successor('$x', '$y')), Even('$y')))))
+    
+    # 4. For every number $x$, the successor of $x$ is larger than $x$.
+    formulas.append(Forall('$x', Forall('$y', Implies(Successor('$x', '$y'), Larger('$y', '$x')))))
+    
+    # 5. Larger is a transitive property.
+    formulas.append(Forall('$x', Forall('$y', Forall('$z', Implies(And(Larger('$x', '$y'), Larger('$y', '$z')), Larger('$x', '$z'))))))
     # ### END CODE HERE ###
     query = Forall('$x', Exists('$y', And(Even('$y'), Larger('$y', '$x'))))
     return (formulas, query)
@@ -154,18 +201,26 @@ from nlparser import GrammarRule
 def createRule1():
     # Return a GrammarRule for 'every $Noun $Verb some $Noun'
     # Note: universal quantification should be outside existential quantification.
-    pass
     # ### START CODE HERE ###
+    return GrammarRule('$Clause', ['every', '$Noun', '$Verb', 'some', '$Noun'],
+        lambda args: Forall('$x', Implies(Atom(args[0].title(), '$x'), 
+            Exists('$y', And(Atom(args[2].title(), '$y'), Atom(args[1].title(), '$x', '$y'))))))
     # ### END CODE HERE ###
 
 def createRule2():
     # Return a GrammarRule for 'there is some $Noun that every $Noun $Verb'
-    pass
     # ### START CODE HERE ###
+    return GrammarRule('$Clause', ['there', 'is', 'some', '$Noun', 'that', 'every', '$Noun', '$Verb'],
+        lambda args: Exists('$y', And(Atom(args[0].title(), '$y'),
+            Forall('$x', Implies(Atom(args[1].title(), '$x'), Atom(args[2].title(), '$x', '$y'))))))
     # ### END CODE HERE ###
 
 def createRule3():
     # Return a GrammarRule for 'if a $Noun $Verb a $Noun then the former $Verb the latter'
-    pass
     # ### START CODE HERE ###
+    return GrammarRule('$Clause', ['if', 'a', '$Noun', '$Verb', 'a', '$Noun', 'then', 'the', 'former', '$Verb', 'the', 'latter'],
+        lambda args: Forall('$x', Forall('$y',
+            Implies(And(Atom(args[0].title(), '$x'), And(Atom(args[2].title(), '$y'), Atom(args[1].title(), '$x', '$y'))),
+            Atom(args[3].title(), '$x', '$y')))))
     # ### END CODE HERE ###
+
